@@ -1,0 +1,21 @@
+# IDEs and Editors
+.idea/
+.vscode/
+*.swp
+*.iml
+
+# Build directories
+build/
+.gradle/
+out/
+bin/
+node_modules/
+.next/
+
+# Operating System Files
+Thumbs.db
+.DS_Store
+
+# Environment Variables / Secrets
+.env
+.env.local
