@@ -30,6 +30,8 @@ public class TaskController {
                 .description("Build models and route via the unified API Gateway")
                 .status(TaskStatus.IN_PROGRESS)
                 .build();
+        // Save the seeded task to database
+        taskRepository.save(debugTask);
         // Note: For temporary direct seed isolation, we bypass the absolute project relation requirement
         // by making the database column nullable temporarily or seeding parent relations if needed.
         return "Task Service is communicating smoothly!";

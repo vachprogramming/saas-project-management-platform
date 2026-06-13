@@ -26,6 +26,6 @@ public class Task {
     private TaskStatus status; // BACKLOG, TODO, IN_PROGRESS, DONE
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = false)
+    @JoinColumn(name = "project_id", nullable = true)
     private Project project;
 }
