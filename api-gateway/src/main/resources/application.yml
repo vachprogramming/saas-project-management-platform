@@ -19,3 +19,9 @@ spring:
             uri: http://localhost:8082
             predicates:
               - Path=/api/tasks/**
+
+          # Route to Analytics Service
+          - id: analytics-service
+            uri: http://localhost:8083
+            predicates:
+              - Path=/api/analytics/**
