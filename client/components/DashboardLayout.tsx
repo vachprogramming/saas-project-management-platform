@@ -1,6 +1,7 @@
 'use client'; // Instructs Next.js that this component executes client-side interaction
 
 import React from 'react';
+import Link from 'next/link';
 import { Box, Drawer, AppBar, Toolbar, Typography, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Divider, CssBaseline } from '@mui/material';
 import { Dashboard as DashboardIcon, Assignment as TaskIcon, Settings as SettingsIcon, Group as TeamIcon } from '@mui/icons-material';
 
@@ -12,10 +13,10 @@ interface DashboardLayoutProps {
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const menuItems = [
-    { text: 'Overview', icon: <DashboardIcon /> },
-    { text: 'My Tasks', icon: <TaskIcon /> },
-    { text: 'Team Members', icon: <TeamIcon /> },
-    { text: 'Workspace Settings', icon: <SettingsIcon /> },
+    { text: 'Overview', icon: <DashboardIcon />, path: '/' },
+    { text: 'My Tasks', icon: <TaskIcon />, path: '/board' },
+    { text: 'Team Members', icon: <TeamIcon />, path: '#' },
+    { text: 'Workspace Settings', icon: <SettingsIcon />, path: '#' },
   ];
 
   return (
@@ -50,10 +51,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <List>
             {menuItems.map((item) => (
               <ListItem key={item.text} disablePadding>
-                <ListItemButton sx={{ mx: 1, borderRadius: '8px', '&:hover': { bgcolor: '#1e293b' } }}>
-                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: '40px' }}>{item.icon}</ListItemIcon>
-                  <ListItemText primary={item.text} slotProps={{ primary: { sx: { fontSize: '14px', fontWeight: 500 } } }} />
-                </ListItemButton>
+                <Link href={item.path} passHref style={{ textDecoration: 'none', color: 'inherit', width: '100%' }}>
+                  <ListItemButton sx={{ mx: 1, borderRadius: '8px', '&:hover': { bgcolor: '#1e293b' } }}>
+                    <ListItemIcon sx={{ color: 'text.secondary', minWidth: '40px' }}>{item.icon}</ListItemIcon>
+                    <ListItemText primary={item.text} slotProps={{ primary: { sx: { fontSize: '14px', fontWeight: 500 } } }} />
+                  </ListItemButton>
+                </Link>
               </ListItem>
             ))}
           </List>

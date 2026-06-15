@@ -3,9 +3,11 @@ package com.saas.task.controller;
 import com.saas.task.model.Task;
 import com.saas.task.model.TaskStatus;
 import com.saas.task.repository.TaskRepository;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -24,16 +26,31 @@ public class TaskController {
 
     @PostMapping("/placeholder-seed")
     public String seedPlaceholderTask() {
-        // Quick transient testing fallback logic to ensure DB auto-mapping saves fields flawlessly
         Task debugTask = Task.builder()
-                .title("Complete Phase 3 Tasks Architecture")
-                .description("Build models and route via the unified API Gateway")
-                .status(TaskStatus.IN_PROGRESS)
+                .title("Complete Phase 7 Kanban Engine")
+                .description("Map reactive state distributions across multiple columns")
+                .status(TaskStatus.TODO)
                 .build();
-        // Save the seeded task to database
+        
         taskRepository.save(debugTask);
-        // Note: For temporary direct seed isolation, we bypass the absolute project relation requirement
-        // by making the database column nullable temporarily or seeding parent relations if needed.
-        return "Task Service is communicating smoothly!";
+        return "Seeded a new task to your Kanban columns!";
+    }
+
+    // Dynamic partial mutation update method
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<Task> updateTaskStatus(
+            @PathVariable Long id, 
+            @RequestBody Map<String, String> payload) {
+        
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Target task not found"));
+        
+        String statusString = payload.get("status");
+        TaskStatus newStatus = TaskStatus.valueOf(statusString);
+        
+        task.setStatus(newStatus);
+        Task updatedTask = taskRepository.save(task);
+        
+        return ResponseEntity.ok(updatedTask);
     }
 }
