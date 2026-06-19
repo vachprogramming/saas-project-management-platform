@@ -25,7 +25,11 @@ public class Task {
     @Enumerated(EnumType.STRING)
     private TaskStatus status; // BACKLOG, TODO, IN_PROGRESS, DONE
 
+    // NEW PORTFOLIO FIELDS
+    private String assigneeName;
+    private String sprint; // e.g., "Week 1", "Week 2"
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = true)
+    @JoinColumn(name = "project_id", nullable = true) // Made nullable temporarily for easier development seeding
     private Project project;
 }

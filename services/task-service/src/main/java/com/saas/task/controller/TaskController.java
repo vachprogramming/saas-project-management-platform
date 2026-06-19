@@ -24,19 +24,17 @@ public class TaskController {
         return taskRepository.findAll();
     }
 
-    @PostMapping("/placeholder-seed")
-    public String seedPlaceholderTask() {
-        Task debugTask = Task.builder()
-                .title("Complete Phase 7 Kanban Engine")
-                .description("Map reactive state distributions across multiple columns")
-                .status(TaskStatus.TODO)
-                .build();
-        
-        taskRepository.save(debugTask);
-        return "Seeded a new task to your Kanban columns!";
+    // CREATE: Add a completely new custom task
+    @PostMapping
+    public ResponseEntity<Task> createTask(@RequestBody Task task) {
+        if (task.getStatus() == null) {
+            task.setStatus(TaskStatus.TODO);
+        }
+        Task savedTask = taskRepository.save(task);
+        return ResponseEntity.ok(savedTask);
     }
 
-    // Dynamic partial mutation update method
+    // UPDATE STATUS: Partial mutation for column transitions
     @PatchMapping("/{id}/status")
     public ResponseEntity<Task> updateTaskStatus(
             @PathVariable Long id, 
@@ -46,11 +44,17 @@ public class TaskController {
                 .orElseThrow(() -> new RuntimeException("Target task not found"));
         
         String statusString = payload.get("status");
-        TaskStatus newStatus = TaskStatus.valueOf(statusString);
+        task.setStatus(TaskStatus.valueOf(statusString));
         
-        task.setStatus(newStatus);
-        Task updatedTask = taskRepository.save(task);
-        
-        return ResponseEntity.ok(updatedTask);
+        return ResponseEntity.ok(taskRepository.save(task));
+    }
+
+    // DELETE: Permanently wipe a task record out
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Target task not found"));
+        taskRepository.delete(task);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -1,70 +1,77 @@
-'use client'; // Instructs Next.js that this component executes client-side interaction
+'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { Box, Drawer, AppBar, Toolbar, Typography, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Divider, IconButton, CssBaseline } from '@mui/material';
+import { Dashboard as DashboardIcon, Assignment as TaskIcon, Settings as SettingsIcon, Group as TeamIcon, Menu as MenuIcon } from '@mui/icons-material';
 import Link from 'next/link';
-import { Box, Drawer, AppBar, Toolbar, Typography, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Divider, CssBaseline } from '@mui/material';
-import { Dashboard as DashboardIcon, Assignment as TaskIcon, Settings as SettingsIcon, Group as TeamIcon } from '@mui/icons-material';
+import { usePathname } from 'next/navigation';
 
-const drawerWidth = 240;
+const drawerWidth = 260;
 
-interface DashboardLayoutProps {
-  children: React.ReactNode;
-}
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
 
-export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const menuItems = [
     { text: 'Overview', icon: <DashboardIcon />, path: '/' },
     { text: 'My Tasks', icon: <TaskIcon />, path: '/board' },
-    { text: 'Team Members', icon: <TeamIcon />, path: '#' },
-    { text: 'Workspace Settings', icon: <SettingsIcon />, path: '#' },
+    { text: 'Team Members', icon: <TeamIcon />, path: '/team' },
+    { text: 'Workspace Settings', icon: <SettingsIcon />, path: '/settings' },
   ];
 
+  const drawerContent = (
+    <Box sx={{ height: '100%', bgcolor: 'background.paper', px: 1.5 }}>
+      <Toolbar sx={{ px: '8px !important' }}>
+        <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main', letterSpacing: '-0.5px' }}>
+          PROJECT.Y
+        </Typography>
+      </Toolbar>
+      <Divider sx={{ opacity: 0.1, mb: 2 }} />
+      <List>
+        {menuItems.map((item) => {
+          const isActive = pathname === item.path;
+          return (
+            <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
+              <Link href={item.path} passHref style={{ textDecoration: 'none', color: 'inherit', width: '100%' }}>
+                <ListItemButton sx={{ borderRadius: '8px', bgcolor: isActive ? 'action.selected' : 'transparent', color: isActive ? 'primary.main' : 'text.secondary', '&:hover': { bgcolor: 'action.hover' } }}>
+                  <ListItemIcon sx={{ color: isActive ? 'primary.main' : 'text.secondary', minWidth: '40px' }}>{item.icon}</ListItemIcon>
+                  <ListItemText primary={item.text} slotProps={{ primary: { sx: { fontSize: '14px', fontWeight: isActive ? 700 : 500 } } }} />
+                </ListItemButton>
+              </Link>
+            </ListItem>
+          );
+        })}
+      </List>
+    </Box>
+  );
+
   return (
-    <Box sx={{ display: 'flex' }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
       <CssBaseline />
       
-      {/* Top Header Bar */}
-      <AppBar position="fixed" sx={{ width: `calc(100% - ${drawerWidth}px)`, ml: `${drawerWidth}px`, backgroundImage: 'none', bgcolor: 'background.paper', borderBottom: '1px solid #1f2937', boxShadow: 'none' }}>
-        <Toolbar>
-          <Typography variant="h6" noWrap component="div" sx={{ color: 'text.primary', fontWeight: 600 }}>
-            TUM Core Dev Workspace
+      <AppBar position="fixed" sx={{ width: { md: `calc(100% - ${drawerWidth}px)` }, ml: { md: `${drawerWidth}px` }, backgroundImage: 'none', bgcolor: 'background.default', borderBottom: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
+        <Toolbar sx={{ justifyContent: 'space-between' }}>
+          <IconButton color="inherit" edge="start" onClick={() => setMobileOpen(!mobileOpen)} sx={{ mr: 2, display: { md: 'none' }, color: 'text.primary' }}>
+            <MenuIcon />
+          </IconButton>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary' }}>
+            TUM Core Workspace
           </Typography>
         </Toolbar>
       </AppBar>
 
-      {/* Static Left Sidebar Navigation */}
-      <Drawer
-        variant="permanent"
-        sx={{
-          width: drawerWidth,
-          flexShrink: 0,
-          [`& .MuiDrawer-paper`]: { width: drawerWidth, boxSizing: 'border-box', bgcolor: 'background.default', borderRight: '1px solid #1f2937' },
-        }}
-      >
-        <Toolbar>
-          <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main', letterSpacing: '-0.5px' }}>
-            SaaS Platform
-          </Typography>
-        </Toolbar>
-        <Divider sx={{ borderColor: '#1f2937' }} />
-        <Box sx={{ overflow: 'auto', mt: 2 }}>
-          <List>
-            {menuItems.map((item) => (
-              <ListItem key={item.text} disablePadding>
-                <Link href={item.path} passHref style={{ textDecoration: 'none', color: 'inherit', width: '100%' }}>
-                  <ListItemButton sx={{ mx: 1, borderRadius: '8px', '&:hover': { bgcolor: '#1e293b' } }}>
-                    <ListItemIcon sx={{ color: 'text.secondary', minWidth: '40px' }}>{item.icon}</ListItemIcon>
-                    <ListItemText primary={item.text} slotProps={{ primary: { sx: { fontSize: '14px', fontWeight: 500 } } }} />
-                  </ListItemButton>
-                </Link>
-              </ListItem>
-            ))}
-          </List>
-        </Box>
-      </Drawer>
+      <Box component="nav" sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }}>
+        {/* Mobile Drawer Slide-out Container */}
+        <Drawer variant="temporary" open={mobileOpen} onClose={() => setMobileOpen(false)} ModalProps={{ keepMounted: true }} sx={{ display: { xs: 'block', md: 'none' }, [`& .MuiDrawer-paper`]: { width: drawerWidth, borderRight: '1px solid', borderColor: 'divider' } }}>
+          {drawerContent}
+        </Drawer>
+        {/* Desktop Fixed Drawer Sidebar Container */}
+        <Drawer variant="permanent" open sx={{ display: { xs: 'none', md: 'block' }, [`& .MuiDrawer-paper`]: { width: drawerWidth, borderRight: '1px solid', borderColor: 'divider' } }}>
+          {drawerContent}
+        </Drawer>
+      </Box>
 
-      {/* Inner Main Viewport View Container */}
-      <Box component="main" sx={{ flexGrow: 1, bgcolor: 'background.default', p: 4, minHeight: '100vh', color: 'text.primary' }}>
+      <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, sm: 4 }, width: { md: `calc(100% - ${drawerWidth}px)` }, transition: 'background-color 0.3s' }}>
         <Toolbar />
         {children}
       </Box>

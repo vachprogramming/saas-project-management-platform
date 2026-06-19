@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
-import { Typography, Grid, Paper, Card, CardContent, Button, Box, CircularProgress, IconButton } from '@mui/material';
-import { ArrowBack as LeftIcon, ArrowForward as RightIcon, Refresh as RefreshIcon } from '@mui/icons-material';
+import { Typography, Grid, Paper, Card, CardContent, Button, Box, CircularProgress, IconButton, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, Select, InputLabel, FormControl, Avatar } from '@mui/material';
+import { ArrowBack as LeftIcon, ArrowForward as RightIcon, Refresh as RefreshIcon, Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material';
 import { apiRequest } from '@/utils/api';
 
 interface Task {
@@ -11,6 +11,8 @@ interface Task {
   title: string;
   description: string;
   status: 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'DONE';
+  assigneeName?: string;
+  sprint?: string;
 }
 
 const COLUMNS: { id: Task['status']; label: string; color: string }[] = [
@@ -20,13 +22,20 @@ const COLUMNS: { id: Task['status']; label: string; color: string }[] = [
   { id: 'DONE', label: 'Done', color: '#10b981' },
 ];
 
+// Mock database registry values mapping directly to our /team dashboard profiles
+const TEAM_MEMBERS = ['Alex Mercer', 'Sophia Lin', 'Lukas Wagner'];
+const SPRINTS = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+
 export default function KanbanBoard() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchTasks();
-  }, []);
+  
+  // Dialog/Modal State Tracking Options
+  const [openModal, setOpenModal] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newDescription, setNewDescription] = useState('');
+  const [newAssignee, setNewAssignee] = useState('');
+  const [newSprint, setNewSprint] = useState('');
 
   const fetchTasks = async () => {
     try {
@@ -40,41 +49,83 @@ export default function KanbanBoard() {
     }
   };
 
+  useEffect(() => {
+    setTimeout(() => {
+      fetchTasks();
+    }, 0);
+  }, []);
+
+  const handleCreateTask = async () => {
+    if (!newTitle) return;
+    try {
+      const payload = {
+        title: newTitle,
+        description: newDescription,
+        status: 'TODO',
+        assigneeName: newAssignee || null,
+        sprint: newSprint || null
+      };
+      
+      const createdTask = await apiRequest('/api/tasks', 'POST', payload);
+      setTasks([...tasks, createdTask]); // Update component context array instantly
+      
+      // Close modal and reset state fields
+      setOpenModal(false);
+      setNewTitle(''); setNewDescription(''); setNewAssignee(''); setNewSprint('');
+    } catch (err) {
+      console.error('Failed to create custom task object:', err);
+    }
+  };
+
+  const handleDeleteTask = async (taskId: number) => {
+    const originalTasks = [...tasks];
+    setTasks(tasks.filter(t => t.id !== taskId)); // Optimistic UI removal extraction
+
+    try {
+      await apiRequest(`/api/tasks/${taskId}`, 'DELETE');
+    } catch (err) {
+      console.error('Failed deleting entry object, rolling fallback execution layer back:', err);
+      setTasks(originalTasks);
+    }
+  };
+
   const handleMoveStatus = async (taskId: number, currentStatus: Task['status'], direction: 'FORWARD' | 'BACKWARD') => {
     const statusOrder: Task['status'][] = ['BACKLOG', 'TODO', 'IN_PROGRESS', 'DONE'];
     const currentIndex = statusOrder.indexOf(currentStatus);
-    
-    let nextIndex = direction === 'FORWARD' ? currentIndex + 1 : currentIndex - 1;
-    if (nextIndex < 0 || nextIndex >= statusOrder.length) return; // Boundary validation block
+    const nextIndex = direction === 'FORWARD' ? currentIndex + 1 : currentIndex - 1;
+    if (nextIndex < 0 || nextIndex >= statusOrder.length) return;
     
     const nextStatus = statusOrder[nextIndex];
-
-    // Optimistic UI state adjustment pattern (Immediate screen refresh)
-    const originalTasks = [...tasks];
     setTasks(tasks.map(t => t.id === taskId ? { ...t, status: nextStatus } : t));
 
     try {
       await apiRequest(`/api/tasks/${taskId}/status`, 'PATCH', { status: nextStatus });
     } catch (err) {
-      console.error('Failed syncing state mutation to database, rolling back:', err);
-      setTasks(originalTasks); // Fallback configuration recovery block
+      console.error('Failed syncing board changes, reverting state maps.', err);
+      fetchTasks();
     }
   };
 
   return (
     <DashboardLayout>
-      <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* Board Top Header Segment Section Controls */}
+      <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, mb: 1, letterSpacing: '-0.5px' }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, letterSpacing: '-0.5px' }}>
             Interactive Sprint Board
           </Typography>
           <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-            Manage engineering features across execution tracks.
+            Manage feature tasks, track development sprints, and assign workflow items.
           </Typography>
         </Box>
-        <IconButton onClick={fetchTasks} color="primary" sx={{ border: '1px solid #1f2937', borderRadius: '8px' }}>
-          <RefreshIcon />
-        </IconButton>
+        <Box sx={{ display: 'flex', gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
+          <IconButton onClick={fetchTasks} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px' }}>
+            <RefreshIcon />
+          </IconButton>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpenModal(true)} sx={{ flexGrow: { xs: 1, sm: 0 } }}>
+            Add New Task
+          </Button>
+        </Box>
       </Box>
 
       {loading ? (
@@ -83,38 +134,53 @@ export default function KanbanBoard() {
         <Grid container spacing={2}>
           {COLUMNS.map((column) => (
             <Grid size={{ xs: 12, sm: 6, md: 3 }} key={column.id}>
-              {/* Column Canvas Wrapper */}
-              <Paper sx={{ p: 2, bgcolor: '#0f172a', borderRadius: '12px', minHeight: '70vh', border: '1px solid #1f2937' }}>
+              <Paper sx={{ p: 2, bgcolor: 'background.paper', borderRadius: '12px', minHeight: '75vh', border: '1px solid', borderColor: 'divider', backgroundImage: 'none' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                   <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: column.color, mr: 1.5 }} />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                    {column.label}
-                  </Typography>
-                  <Typography variant="body2" sx={{ ml: 'auto', bgcolor: '#1e293b', px: 1, py: 0.2, borderRadius: '4px', fontWeight: 600, color: 'text.secondary' }}>
-                    {tasks.filter(t => t.status === column.id).length}
-                  </Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{column.label}</Typography>
+                  <Chip label={tasks.filter(t => t.status === column.id).length} size="small" sx={{ ml: 'auto', fontWeight: 700, fontSize: '11px', height: '20px' }} />
                 </Box>
 
-                {/* Iterate through items categorized explicitly for this lane selection */}
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {tasks
                     .filter((task) => task.status === column.id)
                     .map((task) => (
-                      <Card key={task.id} sx={{ bgcolor: 'background.paper', border: '1px solid #1f2937', backgroundImage: 'none', borderRadius: '8px' }}>
+                      <Card key={task.id} sx={{ bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', backgroundImage: 'none', borderRadius: '8px', boxShadow: 'none' }}>
                         <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                          <Typography variant="body1" sx={{ fontWeight: 600, mb: 0.5, color: 'text.primary' }}>
-                            {task.title}
-                          </Typography>
-                          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, fontSize: '13px' }}>
-                            {task.description || 'No description provided.'}
-                          </Typography>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
+                            <Typography variant="body1" sx={{ fontWeight: 700, color: 'text.primary', pr: 1 }}>
+                              {task.title}
+                            </Typography>
+                            {/* Task Action Deletion Utility */}
+                            <IconButton size="small" onClick={() => handleDeleteTask(task.id)} sx={{ color: 'text.secondary', p: 0.5, '&:hover': { color: 'error.main' } }}>
+                              <DeleteIcon fontSize="inherit" />
+                            </IconButton>
+                          </Box>
                           
-                          {/* Interaction controls mapped onto panel baselines */}
+                          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, fontSize: '13px', lineHex: '1.4' }}>
+                            {task.description || 'No descriptive context provided.'}
+                          </Typography>
+
+                          {/* Extra Portfolio Properties Metadata Badges Grid Line */}
+                          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+                            {task.sprint && (
+                              <Chip label={task.sprint} size="small" variant="outlined" color="primary" sx={{ fontSize: '11px', fontWeight: 600, height: '22px' }} />
+                            )}
+                            {task.assigneeName && (
+                              <Chip 
+                                avatar={<Avatar sx={{ fontSize: '10px !important' }}>{task.assigneeName.split(' ').map(n=>n[0]).join('')}</Avatar>} 
+                                label={task.assigneeName} 
+                                size="small" 
+                                sx={{ fontSize: '11px', fontWeight: 600, height: '22px' }} 
+                              />
+                            )}
+                          </Box>
+                          
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-                            <IconButton size="small" disabled={column.id === 'BACKLOG'} onClick={() => handleMoveStatus(task.id, task.status, 'BACKWARD')} sx={{ border: '1px solid #1f2937', color: 'text.secondary' }}>
+                            <IconButton size="small" disabled={column.id === 'BACKLOG'} onClick={() => handleMoveStatus(task.id, task.status, 'BACKWARD')} sx={{ border: '1px solid', borderColor: 'divider' }}>
                               <LeftIcon fontSize="small" />
                             </IconButton>
-                            <IconButton size="small" disabled={column.id === 'DONE'} onClick={() => handleMoveStatus(task.id, task.status, 'FORWARD')} sx={{ border: '1px solid #1f2937', color: 'text.secondary' }}>
+                            <IconButton size="small" disabled={column.id === 'DONE'} onClick={() => handleMoveStatus(task.id, task.status, 'FORWARD')} sx={{ border: '1px solid', borderColor: 'divider' }}>
                               <RightIcon fontSize="small" />
                             </IconButton>
                           </Box>
@@ -127,6 +193,35 @@ export default function KanbanBoard() {
           ))}
         </Grid>
       )}
+
+      {/* MODAL WINDOW DIALOG DICTIONARY COMPONENT */}
+      <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 800 }}>Create Engineering Task</DialogTitle>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: 1.5 }}>
+          <TextField label="Task Summary Title" fullWidth value={newTitle} onChange={(e) => setNewTitle(e.target.value)} required variant="outlined" sx={{ mt: 0.5 }} />
+          <TextField label="Description Details" fullWidth multiline rows={3} value={newDescription} onChange={(e) => setNewDescription(e.target.value)} variant="outlined" />
+          
+          <FormControl fullWidth>
+            <InputLabel id="assignee-select-label">Assignee Contributor</InputLabel>
+            <Select labelId="assignee-select-label" value={newAssignee} label="Assignee Contributor" onChange={(e) => setNewAssignee(e.target.value)}>
+              <MenuItem value=""><em>Unassigned</em></MenuItem>
+              {TEAM_MEMBERS.map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}
+            </Select>
+          </FormControl>
+
+          <FormControl fullWidth>
+            <InputLabel id="sprint-select-label">Target Milestones Sprint</InputLabel>
+            <Select labelId="sprint-select-label" value={newSprint} label="Target Milestones Sprint" onChange={(e) => setNewSprint(e.target.value)}>
+              <MenuItem value=""><em>No Milestone Track</em></MenuItem>
+              {SPRINTS.map(s => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, pt: 0 }}>
+          <Button onClick={() => setOpenModal(false)}>Cancel</Button>
+          <Button onClick={handleCreateTask} variant="contained" disabled={!newTitle}>Create Issue</Button>
+        </DialogActions>
+      </Dialog>
     </DashboardLayout>
   );
 }
