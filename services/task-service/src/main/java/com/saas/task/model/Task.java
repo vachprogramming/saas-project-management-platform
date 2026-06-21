@@ -1,7 +1,10 @@
 package com.saas.task.model;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "tasks")
@@ -23,13 +26,17 @@ public class Task {
     private String description;
 
     @Enumerated(EnumType.STRING)
-    private TaskStatus status; // BACKLOG, TODO, IN_PROGRESS, DONE
+    private TaskStatus status;
 
-    // NEW PORTFOLIO FIELDS
     private String assigneeName;
-    private String sprint; // e.g., "Week 1", "Week 2"
+    private String sprint;
+
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @JsonManagedReference // Safely serializes child arrays down to the client
+    @Builder.Default 
+    private List<Subtask> subtasks = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = true) // Made nullable temporarily for easier development seeding
+    @JoinColumn(name = "project_id", nullable = true)
     private Project project;
 }
