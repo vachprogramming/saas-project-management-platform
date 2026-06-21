@@ -6,9 +6,9 @@ spring:
     name: analytics-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/saas_platform
-    username: saas_admin
-    password: saas_secure_password
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/saas_platform}
+    username: ${DATABASE_USERNAME:saas_admin}
+    password: ${DATABASE_PASSWORD:saas_secure_password}
     driver-class-name: org.postgresql.Driver
 
   jpa:
